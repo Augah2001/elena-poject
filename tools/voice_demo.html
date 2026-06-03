@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP32 Voice Calculator Viva Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --text: #172033;
+      --muted: #5c6b82;
+      --line: #d9e0ec;
+      --primary: #1368ce;
+      --primary-dark: #0f4e99;
+      --ok: #0b7a4b;
+      --danger: #b42318;
+      --warn: #a16207;
+      --panel: #ffffff;
+      --soft: #eef4ff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main {
+      width: min(1120px, calc(100vw - 32px));
+      margin: 28px auto;
+    }
+    h1 {
+      font-size: 28px;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      letter-spacing: 0;
+    }
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .system-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .system-card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px 14px;
+      min-height: 76px;
+    }
+    .system-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .system-card span {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    button {
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--text);
+      border-radius: 6px;
+      min-height: 42px;
+      padding: 0 14px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-dark); }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .status {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 6px;
+      color: var(--muted);
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+    }
+    .status-board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .metric .label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .metric .value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      padding: 0 10px;
+      font-size: 13px;
+      background: white;
+      color: var(--muted);
+    }
+    .pill.ok { border-color: #b7e4cf; background: #eefbf5; }
+    .pill.warn { border-color: #f4d38d; background: #fff7e6; color: var(--warn); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    section {
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 160px;
+    }
+    section.compact { min-height: 0; }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+    .readout {
+      min-height: 84px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px;
+      background: #fbfcff;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 17px;
+    }
+    .response-strong {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+    .log {
+      min-height: 220px;
+      max-height: 340px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fbfcff;
+      padding: 10px 12px;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .log p { margin: 0 0 8px; }
+    .examples {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .quick-grid button {
+      min-height: 40px;
+      text-align: left;
+      font-size: 14px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 130px 130px auto;
+      gap: 10px;
+      align-items: end;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    select, input[type="range"] {
+      width: 100%;
+      min-height: 38px;
+    }
+    .debug-line {
+      margin-top: 10px;
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.presentation .debug-section,
+    body.presentation .examples-section,
+    body.presentation .voice-section {
+      display: none;
+    }
+    body.presentation main {
+      width: min(1180px, calc(100vw - 24px));
+    }
+    body.presentation .readout {
+      min-height: 128px;
+      font-size: 24px;
+    }
+    body.presentation .response-strong {
+      font-size: 32px;
+    }
+    body.presentation .log {
+      max-height: 180px;
+    }
+    .ok { color: var(--ok); }
+    .danger { color: var(--danger); }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .system-strip, .status-board, .quick-grid, .controls { grid-template-columns: 1fr; }
+      main { width: min(100vw - 20px, 980px); margin: 18px auto; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ESP32 Voice Calculator - Viva Demo</h1>
+    <p class="subtitle">Voice input and spoken output run on the laptop terminal; recognized text is sent to the ESP32 calculator engine over USB Serial when connected.</p>
+
+    <div class="system-strip">
+      <div class="system-card">
+        <strong>Laptop Terminal</strong>
+        <span>Speech recognition, speaker output, and presentation display.</span>
+      </div>
+      <div class="system-card">
+        <strong>ESP32 Board</strong>
+        <span>Receives recognized text through Serial and returns calculator responses.</span>
+      </div>
+      <div class="system-card">
+        <strong>Prototype Mic</strong>
+        <span>Hardware voice input path for the embedded prototype build.</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="listenBtn" class="primary">Connect + Start Voice</button>
+      <button id="stopBtn">Stop</button>
+      <button id="serialBtn">Reconnect ESP32</button>
+      <button id="presentationBtn">Presentation Mode</button>
+      <button id="clearBtn">Clear Log</button>
+      <div id="status" class="status">Ready</div>
+    </div>
+
+    <div class="status-board">
+      <div class="metric">
+        <span class="label">Processing</span>
+        <span id="modeValue" class="value">Browser Fallback</span>
+      </div>
+      <div class="metric">
+        <span class="label">ESP32 Link</span>
+        <span id="serialValue" class="pill warn">Disconnected</span>
+      </div>
+      <div class="metric">
+        <span class="label">Voice Input</span>
+        <span id="listenValue" class="pill warn">Stopped</span>
+      </div>
+      <div class="metric">
+        <span class="label">Conversation</span>
+        <span id="stageValue" class="value">Ready</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section>
+        <h2>Recognized Speech</h2>
+        <div id="transcript" class="readout">Press Connect + Start Voice and speak a math question.</div>
+      </section>
+      <section>
+        <h2>Device Response</h2>
+        <div id="response" class="readout response-strong">Offline calculator ready.</div>
+      </section>
+    </div>
+
+    <section class="compact" style="margin-top: 14px;">
+      <h2>Quick Demo Phrases</h2>
+      <div class="quick-grid">
+        <button data-phrase="Can you please add five and seven for me?">Add 5 + 7</button>
+        <button data-phrase="What is seven times eight?">Multiply 7 x 8</button>
+        <button data-phrase="Find the square root of eighty one.">Square root 81</button>
+        <button data-phrase="Divide five by zero.">Divide by zero</button>
+        <button data-phrase="What is twenty percent of fifty?">20% of 50</button>
+        <button data-phrase="Please store the result.">Store result</button>
+        <button data-phrase="Recall the stored result.">Recall result</button>
+        <button data-phrase="help">Help</button>
+        <button data-phrase="yes">Yes / confirm</button>
+        <button data-phrase="no">No / cancel</button>
+        <button data-phrase="repeat">Repeat</button>
+        <button data-phrase="clear">Clear instruction</button>
+      </div>
+    </section>
+
+    <section class="voice-section compact" style="margin-top: 14px;">
+      <h2>Voice Output</h2>
+      <div class="controls">
+        <label>Voice
+          <select id="voiceSelect"></select>
+        </label>
+        <label>Rate
+          <input id="rateInput" type="range" min="0.75" max="1.15" step="0.05" value="0.9">
+        </label>
+        <label>Pitch
+          <input id="pitchInput" type="range" min="0.85" max="1.2" step="0.05" value="1.0">
+        </label>
+        <button id="testVoiceBtn">Test Voice</button>
+      </div>
+    </section>
+
+    <section class="debug-section" style="margin-top: 14px;">
+      <h2>Conversation Log</h2>
+      <div id="log" class="log"></div>
+      <div id="debugLine" class="debug-line">ESP32 debug will appear here.</div>
+    </section>
+
+    <section class="examples-section" style="margin-top: 14px;">
+      <h2>Try These</h2>
+      <ul class="examples">
+        <li>Can you please add five and seven for me?</li>
+        <li>What would be the result if you subtract five from twelve?</li>
+        <li>Could you calculate two to the power of three?</li>
+        <li>What is twenty percent of fifty?</li>
+        <li>Please find the reciprocal of four.</li>
+        <li>Give me the absolute value of negative five.</li>
+        <li>Find the square root of eighty one.</li>
+        <li>Divide five by zero.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const listenBtn = document.getElementById('listenBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const serialBtn = document.getElementById('serialBtn');
+    const presentationBtn = document.getElementById('presentationBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const rateInput = document.getElementById('rateInput');
+    const pitchInput = document.getElementById('pitchInput');
+    const testVoiceBtn = document.getElementById('testVoiceBtn');
+    const statusEl = document.getElementById('status');
+    const transcriptEl = document.getElementById('transcript');
+    const responseEl = document.getElementById('response');
+    const logEl = document.getElementById('log');
+    const debugLine = document.getElementById('debugLine');
+    const modeValue = document.getElementById('modeValue');
+    const serialValue = document.getElementById('serialValue');
+    const listenValue = document.getElementById('listenValue');
+    const stageValue = document.getElementById('stageValue');
+
+    const state = {
+      recognition: null,
+      listening: false,
+      pending: null,
+      lastResult: null,
+      memory: null,
+      speaking: false,
+      ignoreUntil: 0,
+      serialPort: null,
+      serialWriter: null,
+      serialReader: null,
+      useEsp32: false,
+      presentationMode: false,
+      voices: [],
+      selectedVoiceName: '',
+      rate: 0.9,
+      pitch: 1.0,
+      lastSpokenText: '',
+      lastResponseAskedAnother: false,
+      ttsUnlocked: false,
+      stoppingForSpeech: false,
+      autoRestartListening: false,
+      manualStop: false,
+      lastSpeechErrorAt: 0,
+      queuedSpeechText: [],
+      speechQueue: [],
+      speechActive: false,
+      lastSentPhrase: '',
+      browserFallbackPending: false,
+      voiceSessionActive: false,
+      recognitionRestartTimer: null,
+      recognitionStarting: false
+    };
+
+    const humanTemplates = {
+      confirm: [
+        'I heard {expr}. Should I calculate that?',
+        'Just to confirm, you want {expr}. Shall I go ahead?',
+        'Got it: {expr}. Do you want me to continue?',
+        'That sounds like {expr}. Should I solve it now?'
+      ],
+      answer: [
+        'That gives {answer}. Do you have another question?',
+        'The answer is {answer}. What would you like to ask next?',
+        'I get {answer}. Do you want to try another one?',
+        'The result is {answer}. I am ready for the next question.'
+      ],
+      error: [
+        'I cannot complete that one. {message}',
+        'That calculation is not valid. {message}',
+        'There is a problem with that expression. {message}'
+      ],
+      cancelled: [
+        'No problem, I cancelled that. Please ask again.',
+        'Okay, cancelled. Give me the question again when you are ready.',
+        'Cancelled. I am listening for a new math question.'
+      ],
+      ready: [
+        'Go ahead, ask your next math question.',
+        'I am ready for the next calculation.',
+        'Sure. What should I calculate next?'
+      ],
+      waitConfirm: [
+        'Please say yes to calculate it, or no to cancel.',
+        'I am waiting for confirmation. Say yes to continue, or no to cancel.',
+        'Should I calculate it? Please say yes or no.'
+      ],
+      unknown: [
+        'I did not catch a complete math instruction. Try saying the operation and the numbers.',
+        'I missed the calculation. Please ask again with the numbers included.',
+        'That was not clear enough for calculation. You can say help for examples.',
+        'I can respond better if you include the operation and the number values.'
+      ],
+      incomplete: [
+        'I heard the operation, but I still need the number values.',
+        'That sounds like a calculator instruction, but the numbers are missing.',
+        'Please repeat that with the numbers included.'
+      ],
+      capability: [
+        'I can handle arithmetic and scientific calculator instructions, then confirm before solving.',
+        'You can ask me addition, subtraction, multiplication, division, powers, percentages, roots, logs, and trigonometry.',
+        'I listen for the mathematical meaning in your sentence, confirm it, and then calculate.'
+      ],
+      fallbackChat: [
+        'I am focused on calculator questions. Please give me a math expression to solve.',
+        'For this prototype, I work best with mathematical questions.',
+        'I can help if you phrase that as a calculation.'
+      ]
+    };
+
+    function chooseTemplate(name) {
+      const list = humanTemplates[name] || ['{text}'];
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function fillTemplate(template, values) {
+      return Object.keys(values).reduce((out, key) => out.replaceAll(`{${key}}`, values[key]), template);
+    }
+
+    const fillers = new Set([
+      'please', 'can', 'you', 'could', 'would', 'calculate', 'find', 'what', 'is',
+      'the', 'of', 'for', 'me', 'answer', 'give', 'tell', 'work', 'out', 'compute',
+      'do', 'a', 'an', 'to', 'with', 'degrees', 'degree', 'result', 'if', 'be'
+    ]);
+
+    function log(role, text) {
+      const p = document.createElement('p');
+      p.innerHTML = `<strong>${role}:</strong> ${escapeHtml(text)}`;
+      logEl.appendChild(p);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setStage(text) {
+      stageValue.textContent = text;
+    }
+
+    function updateStatusBoard() {
+      modeValue.textContent = state.useEsp32 ? 'ESP32 Serial Engine' : 'Browser Fallback';
+      serialValue.textContent = state.useEsp32 ? 'Connected' : 'Disconnected';
+      serialValue.className = state.useEsp32 ? 'pill ok' : 'pill warn';
+      listenValue.textContent = state.listening ? 'Listening' : 'Stopped';
+      listenValue.className = state.listening ? 'pill ok' : 'pill warn';
+    }
+
+    function setDebug(text) {
+      debugLine.textContent = text || 'ESP32 debug will appear here.';
+    }
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) {
+        voiceSelect.innerHTML = '<option>Speech synthesis unavailable</option>';
+        voiceSelect.disabled = true;
+        return;
+      }
+      const voices = window.speechSynthesis.getVoices();
+      state.voices = voices;
+      const englishVoices = voices.filter(voice => voice.lang && voice.lang.toLowerCase().startsWith('en'));
+      const list = englishVoices.length ? englishVoices : voices;
+      voiceSelect.innerHTML = '';
+      list.forEach(voice => {
+        const option = document.createElement('option');
+        option.value = voice.name;
+        option.textContent = `${voice.name} (${voice.lang})`;
+        voiceSelect.appendChild(option);
+      });
+      const preferred = list.find(voice => /jenny|aria|michelle|zira|susan|hazel|natural/i.test(voice.name)) || list[0];
+      if (preferred) {
+        state.selectedVoiceName = preferred.name;
+        voiceSelect.value = preferred.name;
+      }
+    }
+
+    function selectedVoice() {
+      return state.voices.find(voice => voice.name === state.selectedVoiceName) || null;
+    }
+
+    function unlockSpeech() {
+      if (!('speechSynthesis' in window) || state.ttsUnlocked) return;
+      try {
+        const utterance = new SpeechSynthesisUtterance(' ');
+        utterance.volume = 0;
+        window.speechSynthesis.speak(utterance);
+        state.ttsUnlocked = true;
+      } catch (err) {
+        state.ttsUnlocked = false;
+      }
+    }
+
+    function pauseRecognitionForSpeech() {
+      if (!state.recognition || !state.listening) return;
+      state.stoppingForSpeech = true;
+      state.autoRestartListening = true;
+      try {
+        state.recognition.stop();
+      } catch (err) {
+        state.stoppingForSpeech = false;
+      }
+    }
+
+    function restartRecognitionAfterSpeech() {
+      if ((!state.autoRestartListening && !state.voiceSessionActive) || state.manualStop) return;
+      state.autoRestartListening = false;
+      setTimeout(() => {
+        if (!state.listening && !state.speaking) {
+          startRecognition(true);
+        }
+      }, 500);
+    }
+
+    function scheduleRecognitionRestart(reason) {
+      if (state.manualStop || !state.voiceSessionActive || state.speaking || state.speechActive || state.speechQueue.length) return;
+      if (state.recognitionRestartTimer) clearTimeout(state.recognitionRestartTimer);
+      statusEl.textContent = reason || 'Restarting listening...';
+      state.recognitionRestartTimer = setTimeout(() => {
+        state.recognitionRestartTimer = null;
+        if (!state.manualStop && state.voiceSessionActive && !state.listening && !state.speaking) {
+          startRecognition(true);
+        }
+      }, 700);
+    }
+
+    function flushQueuedSpeech() {
+      if (!state.queuedSpeechText.length) return;
+      const queued = state.queuedSpeechText.slice();
+      state.queuedSpeechText = [];
+      setTimeout(() => {
+        queued.forEach(text => enqueueSpeech(text));
+      }, 180);
+    }
+
+    function enqueueSpeech(text) {
+      state.speechQueue.push(text);
+      processSpeechQueue();
+    }
+
+    function processSpeechQueue() {
+      if (state.speechActive || !state.speechQueue.length) return;
+      speakNow(state.speechQueue.shift());
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+    }
+
+    function speak(text) {
+      text = cleanDeviceText(text);
+      if (!text) return;
+      state.lastSpokenText = text;
+      state.lastResponseAskedAnother = /another question|next question|next calculation|try another|ask next|ready for the next/i.test(text);
+      responseEl.textContent = text;
+      log('Device', text);
+      if (/do you want me to continue|shall i go ahead|should i calculate|should i solve|solve it now/i.test(text)) setStage('Confirm');
+      else if (/another question|ready|repeat|cancelled|cleared/i.test(text)) setStage('Ready');
+      else if (/answer|stored result|result stored|error/i.test(text)) setStage('Result');
+      if (state.listening && state.recognition) {
+        state.queuedSpeechText.push(text);
+        pauseRecognitionForSpeech();
+        return;
+      }
+      enqueueSpeech(text);
+    }
+
+    function speakNow(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.resume();
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voice = selectedVoice();
+        if (voice) utterance.voice = voice;
+        utterance.rate = state.rate;
+        utterance.pitch = state.pitch;
+        utterance.onstart = () => {
+          state.speechActive = true;
+          state.speaking = true;
+          state.ignoreUntil = Date.now() + 800;
+        };
+        utterance.onend = () => {
+          state.speechActive = false;
+          state.speaking = false;
+          state.ignoreUntil = Date.now() + 900;
+          if (state.speechQueue.length) {
+            processSpeechQueue();
+          } else {
+            statusEl.textContent = state.autoRestartListening ? 'Listening will resume...' : 'Voice output complete';
+            restartRecognitionAfterSpeech();
+          }
+        };
+        utterance.onerror = event => {
+          state.speechActive = false;
+          state.speaking = false;
+          state.ignoreUntil = Date.now() + 500;
+          const errorName = event && event.error ? String(event.error) : '';
+          if (errorName === 'interrupted' || errorName === 'canceled') {
+            statusEl.textContent = 'Voice output was interrupted; continuing.';
+            processSpeechQueue();
+            return;
+          }
+          state.lastSpeechErrorAt = Date.now();
+          statusEl.innerHTML = '<span class="danger">Voice output needs one click to unlock. Press Test Voice once.</span>';
+        };
+        window.speechSynthesis.speak(utterance);
+        setTimeout(() => {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        }, 150);
+      }
+    }
+
+    function cleanDeviceText(text) {
+      return text
+        .replace(/^Device:\s*/i, '')
+        .replace(/^NLP intent:.*$/gim, '')
+        .trim();
+    }
+
+    function expandMathSymbols(input) {
+      return input
+        .replace(/√\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/g, ' square root $1 ')
+        .replace(/\bsqrt\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/gi, ' square root $1 ')
+        .replace(/\blog\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/gi, ' log $1 ')
+        .replace(/\bsin\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/gi, ' sine $1 ')
+        .replace(/\bcos\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/gi, ' cosine $1 ')
+        .replace(/\btan\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/gi, ' tangent $1 ')
+        .replace(/(-?\d+(?:\.\d+)?)\s*\^\s*(-?\d+(?:\.\d+)?)/g, ' $1 power $2 ')
+        .replace(/(-?\d+(?:\.\d+)?)\s*\+\s*(-?\d+(?:\.\d+)?)/g, ' $1 plus $2 ')
+        .replace(/(-?\d+(?:\.\d+)?)\s*[x×*]\s*(-?\d+(?:\.\d+)?)/gi, ' $1 times $2 ')
+        .replace(/(-?\d+(?:\.\d+)?)\s*[\/÷]\s*(-?\d+(?:\.\d+)?)/g, ' $1 divided $2 ')
+        .replace(/(-?\d+(?:\.\d+)?)\s*%\s*(?:of)?\s*(-?\d+(?:\.\d+)?)/gi, ' $1 percent of $2 ')
+        .replace(/(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/g, ' $1 minus $2 ')
+        .replace(/(^|\s)-(\d+(?:\.\d+)?)/g, ' negative $2 ');
+    }
+
+    function repairSpeechAliases(input) {
+      return input
+        .replace(/\bstor(?:y|ies|ys|is)\s+(?:out|result|results|it|this)\b/gi, 'store result')
+        .replace(/\bstores?\s+out\b/gi, 'store result')
+        .replace(/\bstories\b/gi, 'store')
+        .replace(/\bstory\b/gi, 'store')
+        .replace(/\bstores\b/gi, 'store')
+        .replace(/\bsquare\s+(?:route|rot|rut|rude|roots?)\b/gi, 'square root')
+        .replace(/\bsquared\s+root\b/gi, 'square root')
+        .replace(/\bsquareroot\b/gi, 'square root')
+        .replace(/\broot\s+of\b/gi, 'square root of')
+        .replace(/\bper\s+cent\b/gi, 'percent')
+        .replace(/\bpercentage\b/gi, 'percent')
+        .replace(/\bperson\b/gi, 'percent')
+        .replace(/\bpresent\b/gi, 'percent')
+        .replace(/\bprecent\b/gi, 'percent')
+        .replace(/\bstall(?:ed|ing)?\b/gi, 'store')
+        .replace(/\bstole\b/gi, 'store')
+        .replace(/\bstow\b/gi, 'store')
+        .replace(/\bstorey\b/gi, 'store')
+        .replace(/\bremember\b/gi, 'store')
+        .replace(/\bsave\b/gi, 'store')
+        .replace(/\brecord\s+(?:result|results|answer|it|this)\b/gi, 'recall result')
+        .replace(/\brecorded\s+(?:result|answer)\b/gi, 'recall result')
+        .replace(/\brico\b/gi, 'recall')
+        .replace(/\breco\b/gi, 'recall')
+        .replace(/\brecord\b/gi, 'recall')
+        .replace(/\bree\s*call\b/gi, 'recall')
+        .replace(/\bcall\s+back\b/gi, 'recall')
+        .replace(/\bbring\s+back\b/gi, 'recall')
+        .replace(/\bprevious\s+answer\b/gi, 'recall result')
+        .replace(/\blast\s+answer\b/gi, 'recall result');
+    }
+
+    function preparePhraseForEngine(input) {
+      const cleaned = normalize(repairSpeechAliases(input));
+      return cleaned
+        .replace(/\b(\d+(?:\.\d+)?)\s+percent\s+of\s+(\d+(?:\.\d+)?)\b/g, '$1 percent of $2')
+        .replace(/\b(\d+(?:\.\d+)?)\s+percent\s+(\d+(?:\.\d+)?)\b/g, '$1 percent of $2');
+    }
+
+    function humanizeDeviceText(text) {
+      const cleaned = cleanDeviceText(text);
+      const answer = cleaned.match(/^The answer is\s+(.+?)(?:\.|$)/i);
+      if (answer) return fillTemplate(chooseTemplate('answer'), { answer: answer[1].trim() });
+      const understood = cleaned.match(/^I understood\s+(.+?)\.\s*Do you want me to continue\??$/i);
+      if (understood) return fillTemplate(chooseTemplate('confirm'), { expr: understood[1].trim() });
+      if (/command not recognized|instruction not recognized/i.test(cleaned)) return fillTemplate(chooseTemplate('unknown'), {});
+      if (/please say yes/i.test(cleaned)) return fillTemplate(chooseTemplate('waitConfirm'), {});
+      return cleaned;
+    }
+
+    function isLegacySerialTypingPrompt(line) {
+      const cleaned = cleanDeviceText(line).toLowerCase();
+      return cleaned.includes('type the recognized phrase')
+        || cleaned.includes('type the recognized math phrase')
+        || cleaned.includes('type a full english math question')
+        || cleaned.includes('serial monitor')
+        || cleaned.includes('voice activity detected')
+        || cleaned.startsWith('mic level=');
+    }
+
+    function normalize(input) {
+      return expandMathSymbols(repairSpeechAliases(input)).toLowerCase()
+        .replace(/[(){}\[\]]/g, ' ')
+        .replace(/[?!,.;:_-]/g, ' ')
+        .replace(/\+/g, ' plus ')
+        .replace(/\*/g, ' times ')
+        .replace(/[x×]/g, ' times ')
+        .replace(/\//g, ' divided ')
+        .replace(/[÷]/g, ' divided ')
+        .replace(/\^/g, ' power ')
+        .replace(/√/g, ' square root ')
+        .replace(/%/g, ' percent ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function tokenize(input) {
+      const normalized = normalize(input)
+        .replace(/\bsquare root\b/g, 'square_root')
+        .replace(/\babsolute value\b/g, 'absolute_value')
+        .replace(/\bdivided by\b/g, 'divided')
+        .replace(/\bmultiplied by\b/g, 'multiplied')
+        .replace(/\bto the power of\b/g, 'power')
+        .replace(/\bpower of\b/g, 'power');
+      return normalized.split(' ').filter(Boolean);
+    }
+
+    function hasAny(tokens, words) {
+      return words.some(word => tokens.includes(word));
+    }
+
+    function detectIntent(tokens) {
+      if (hasAny(tokens, ['help', 'instructions'])) return { op: 'HELP', confidence: 0.95 };
+      if (hasAny(tokens, ['clear', 'reset'])) return { op: 'CLEAR', confidence: 0.95 };
+      if (hasAny(tokens, ['repeat', 'again'])) return { op: 'REPEAT', confidence: 0.95 };
+      if (hasAny(tokens, ['store', 'stall', 'stow', 'save', 'remember', 'keep']) && hasAny(tokens, ['result', 'answer', 'memory', 'it', 'this'])) return { op: 'STORE_RESULT', confidence: 0.95 };
+      if (hasAny(tokens, ['recall', 'rico', 'reco', 'record', 'memory', 'stored', 'previous'])) return { op: 'RECALL_RESULT', confidence: 0.90 };
+      if (hasAny(tokens, ['square_root', 'sqrt', 'root', 'route'])) return { op: 'SQRT', confidence: 0.96 };
+      if (hasAny(tokens, ['sine', 'sin'])) return { op: 'SINE', confidence: 0.94 };
+      if (hasAny(tokens, ['cosine', 'cos'])) return { op: 'COSINE', confidence: 0.94 };
+      if (hasAny(tokens, ['tangent', 'tan'])) return { op: 'TANGENT', confidence: 0.94 };
+      if (hasAny(tokens, ['log', 'logarithm', 'logarithmic'])) return { op: 'LOG', confidence: 0.94 };
+      if (hasAny(tokens, ['power', 'exponent', 'exponentiate', 'squared', 'cubed', 'raised'])) return { op: 'POWER', confidence: 0.90 };
+      if (hasAny(tokens, ['percent', 'percentage', 'percentile', 'cent']) || (tokens.includes('per') && tokens.includes('cent'))) return { op: 'PERCENT', confidence: 0.88 };
+      if (hasAny(tokens, ['reciprocal', 'inverse', 'invert'])) return { op: 'RECIPROCAL', confidence: 0.88 };
+      if (hasAny(tokens, ['absolute_value', 'absolute', 'modulus', 'magnitude'])) return { op: 'ABSOLUTE', confidence: 0.88 };
+      if (hasAny(tokens, ['add', 'plus', 'sum', 'total', 'together', 'altogether', 'increase', 'combine'])) return { op: 'ADD', confidence: 0.90 };
+      if (hasAny(tokens, ['subtract', 'minus', 'difference', 'less', 'decrease', 'deduct', 'takeaway', 'take', 'remove'])) return { op: 'SUBTRACT', confidence: 0.90 };
+      if (hasAny(tokens, ['multiply', 'times', 'product', 'multiplied', 'double', 'twice', 'triple'])) return { op: 'MULTIPLY', confidence: 0.90 };
+      if (hasAny(tokens, ['divide', 'divided', 'over', 'quotient', 'ratio', 'split', 'share'])) return { op: 'DIVIDE', confidence: 0.90 };
+      return { op: 'NONE', confidence: 0.0 };
+    }
+
+    const values = {
+      zero: 0, oh: 0, one: 1, won: 1, two: 2, too: 2, to: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, ate: 8, nine: 9,
+      ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+      seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50,
+      sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100
+    };
+
+    function consumeNumber(tokens, start) {
+      let i = start;
+      let total = 0;
+      let consumed = false;
+      let negative = false;
+      let usedHundred = false;
+      if (tokens[i] === 'negative') {
+        negative = true;
+        i++;
+      }
+      while (i < tokens.length) {
+        const token = tokens[i];
+        if (/^-?\d+(\.\d+)?$/.test(token)) return { value: Number(token), used: i - start + 1 };
+        if (token === 'and' && usedHundred) {
+          i++;
+          continue;
+        }
+        if (token === 'hundred' && consumed) {
+          total *= 100;
+          usedHundred = true;
+          i++;
+          continue;
+        }
+        if (!(token in values)) break;
+        total += values[token];
+        consumed = true;
+        i++;
+      }
+      if (!consumed) return null;
+      return { value: negative ? -total : total, used: i - start };
+    }
+
+    function extractNumbers(tokens) {
+      const nums = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const result = consumeNumber(tokens, i);
+        if (result) {
+          nums.push(result.value);
+          i += result.used - 1;
+        }
+      }
+      return nums;
+    }
+
+    function intWords(n) {
+      const ones = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+      const tens = ['', '', 'twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+      if (n < 0) return 'negative ' + intWords(-n);
+      if (n < 20) return ones[n];
+      if (n < 100) return n % 10 ? `${tens[Math.floor(n / 10)]} ${ones[n % 10]}` : tens[Math.floor(n / 10)];
+      if (n < 1000) return n % 100 ? `${ones[Math.floor(n / 100)]} hundred ${intWords(n % 100)}` : `${ones[Math.floor(n / 100)]} hundred`;
+      return String(n);
+    }
+
+    function numberWords(value) {
+      if (!Number.isFinite(value)) return 'infinity';
+      const rounded = Math.round(value);
+      if (Math.abs(value - rounded) < 0.0001) return intWords(rounded);
+      const neg = value < 0;
+      value = Math.abs(value);
+      let whole = Math.floor(value);
+      let dec = Math.round((value - whole) * 100);
+      if (dec === 100) {
+        whole++;
+        dec = 0;
+      }
+      let out = intWords(whole);
+      if (dec > 0) {
+        if (dec % 10 === 0) out += ' point ' + intWords(dec / 10);
+        else if (dec < 10) out += ' point zero ' + intWords(dec);
+        else out += ` point ${intWords(Math.floor(dec / 10))} ${intWords(dec % 10)}`;
+      }
+      return neg ? 'negative ' + out : out;
+    }
+
+    function opWords(op) {
+      return {
+        ADD: 'plus', SUBTRACT: 'minus', MULTIPLY: 'times', DIVIDE: 'divided by',
+        SINE: 'sine of', COSINE: 'cosine of', TANGENT: 'tangent of',
+        SQRT: 'square root of', LOG: 'log of', POWER: 'to the power of',
+        PERCENT: 'percent of', RECIPROCAL: 'reciprocal of', ABSOLUTE: 'absolute value of'
+      }[op] || '';
+    }
+
+    function parseCommand(phrase) {
+      const tokens = tokenize(phrase);
+      const intent = detectIntent(tokens);
+      const cmd = { valid: false, op: intent.op, number1: 0, number2: 0, expression: '' };
+      if (intent.confidence < 0.6 || intent.op === 'NONE') return cmd;
+      if (['HELP','CLEAR','REPEAT','STORE_RESULT','RECALL_RESULT'].includes(intent.op)) {
+        cmd.valid = true;
+        return cmd;
+      }
+      const nums = extractNumbers(tokens);
+      if (intent.op === 'POWER' && tokens.includes('squared') && nums.length >= 1) {
+        cmd.number1 = nums[0];
+        cmd.number2 = 2;
+        cmd.valid = true;
+      } else if (intent.op === 'POWER' && tokens.includes('cubed') && nums.length >= 1) {
+        cmd.number1 = nums[0];
+        cmd.number2 = 3;
+        cmd.valid = true;
+      } else if (intent.op === 'MULTIPLY' && (tokens.includes('double') || tokens.includes('twice')) && nums.length >= 1) {
+        cmd.number1 = nums[0];
+        cmd.number2 = 2;
+        cmd.valid = true;
+      } else if (intent.op === 'MULTIPLY' && tokens.includes('triple') && nums.length >= 1) {
+        cmd.number1 = nums[0];
+        cmd.number2 = 3;
+        cmd.valid = true;
+      } else
+      if (['ADD','MULTIPLY','DIVIDE','POWER','PERCENT'].includes(intent.op) && nums.length >= 2) {
+        cmd.number1 = nums[0];
+        cmd.number2 = nums[1];
+        cmd.valid = true;
+      } else if (intent.op === 'SUBTRACT' && nums.length >= 2) {
+        const subtractFrom = tokens.includes('from');
+        cmd.number1 = subtractFrom ? nums[1] : nums[0];
+        cmd.number2 = subtractFrom ? nums[0] : nums[1];
+        cmd.valid = true;
+      } else if (['SINE','COSINE','TANGENT','SQRT','LOG','RECIPROCAL','ABSOLUTE'].includes(intent.op) && nums.length >= 1) {
+        cmd.number1 = nums[0];
+        cmd.valid = true;
+      }
+      if (cmd.valid) {
+        if (['ADD','SUBTRACT','MULTIPLY','DIVIDE','POWER','PERCENT'].includes(intent.op)) {
+          cmd.expression = `${numberWords(cmd.number1)} ${opWords(cmd.op)} ${numberWords(cmd.number2)}`;
+        } else {
+          cmd.expression = `${opWords(cmd.op)} ${numberWords(cmd.number1)}`;
+        }
+      }
+      return cmd;
+    }
+
+    function execute(cmd) {
+      switch (cmd.op) {
+        case 'ADD': return cmd.number1 + cmd.number2;
+        case 'SUBTRACT': return cmd.number1 - cmd.number2;
+        case 'MULTIPLY': return cmd.number1 * cmd.number2;
+        case 'DIVIDE':
+          if (cmd.number2 === 0) throw new Error('Division by zero is undefined.');
+          return cmd.number1 / cmd.number2;
+        case 'SINE': return Math.sin(cmd.number1 * Math.PI / 180);
+        case 'COSINE': return Math.cos(cmd.number1 * Math.PI / 180);
+        case 'TANGENT': return Math.tan(cmd.number1 * Math.PI / 180);
+        case 'SQRT':
+          if (cmd.number1 < 0) throw new Error('Square root of a negative number is not supported.');
+          return Math.sqrt(cmd.number1);
+        case 'LOG':
+          if (cmd.number1 <= 0) throw new Error('Logarithm is only defined for positive numbers.');
+          return Math.log10(cmd.number1);
+        case 'POWER': return Math.pow(cmd.number1, cmd.number2);
+        case 'PERCENT': return (cmd.number1 / 100) * cmd.number2;
+        case 'RECIPROCAL':
+          if (cmd.number1 === 0) throw new Error('Reciprocal of zero is undefined.');
+          return 1 / cmd.number1;
+        case 'ABSOLUTE': return Math.abs(cmd.number1);
+        default: throw new Error('Unsupported operation.');
+      }
+    }
+
+    function isYes(phrase) {
+      const tokens = tokenize(phrase);
+      return hasAny(tokens, ['yes', 'yeah', 'yep', 'correct', 'confirm', 'calculate', 'proceed', 'go', 'okay', 'ok', 'sure', 'right'])
+        || normalize(phrase).includes('go ahead')
+        || normalize(phrase).includes('please do')
+        || normalize(phrase).includes('that is right');
+    }
+
+    function isNo(phrase) {
+      const tokens = tokenize(phrase);
+      return hasAny(tokens, ['no', 'nope', 'wrong', 'cancel', 'stop', 'clear', 'negative'])
+        || normalize(phrase).includes('do not')
+        || normalize(phrase).includes("don't")
+        || normalize(phrase).includes('not that');
+    }
+
+    function isPause(phrase) {
+      const cleaned = normalize(phrase);
+      return cleaned === 'wait'
+        || cleaned === 'pause'
+        || cleaned.includes('hold on')
+        || cleaned.includes('one moment')
+        || cleaned.includes('give me a second');
+    }
+
+    function socialResponse(phrase) {
+      const cleaned = normalize(phrase);
+      if (/\b(hello|hi|hey|good morning|good afternoon)\b/.test(cleaned)) {
+        return 'Hello. I am ready for your math question.';
+      }
+      if (cleaned.includes('thank you') || cleaned.includes('thanks')) {
+        return 'You are welcome. I am ready for the next calculation.';
+      }
+      if (cleaned.includes('what can you do') || cleaned.includes('what are your instructions')) {
+        return fillTemplate(chooseTemplate('capability'), {});
+      }
+      if (cleaned.includes('who are you')) {
+        return 'I am an offline voice calculator prototype running with an ESP32 calculator engine.';
+      }
+      if (cleaned.includes('are you working') || cleaned.includes('can you hear me')) {
+        return 'Yes, I can hear you. Please ask a math question.';
+      }
+      if (cleaned.includes('explain') || cleaned.includes('how does it work')) {
+        return 'I extract the calculator operation and numbers from the sentence, confirm the expression, and then compute the result.';
+      }
+      return '';
+    }
+
+    function looksLikeMathButIncomplete(phrase) {
+      const tokens = tokenize(phrase);
+      const intent = detectIntent(tokens);
+      return intent.op !== 'NONE' && !['HELP','CLEAR','REPEAT','STORE_RESULT','RECALL_RESULT'].includes(intent.op);
+    }
+
+    function handlePhrase(phrase, alreadyFiltered = false) {
+      phrase = phrase.trim();
+      if (!alreadyFiltered && !shouldProcessPhrase(phrase, 1)) return;
+      unlockSpeech();
+
+      transcriptEl.textContent = phrase;
+      log('User', phrase);
+      setStage('Processing');
+
+      if (isPause(phrase)) {
+        speak('No problem. I will wait.');
+        return;
+      }
+
+      if (state.browserFallbackPending && state.pending) {
+        if (isYes(phrase)) {
+          try {
+            const result = execute(state.pending);
+            state.lastResult = result;
+            speak(fillTemplate(chooseTemplate('answer'), { answer: numberWords(result) }));
+          } catch (err) {
+            speak(fillTemplate(chooseTemplate('error'), { message: err.message }));
+          }
+          state.pending = null;
+          state.browserFallbackPending = false;
+          return;
+        }
+        if (isNo(phrase)) {
+          state.pending = null;
+          state.browserFallbackPending = false;
+          speak(fillTemplate(chooseTemplate('cancelled'), {}));
+          return;
+        }
+        speak(fillTemplate(chooseTemplate('waitConfirm'), {}));
+        return;
+      }
+
+      if (state.lastResponseAskedAnother && isYes(phrase)) {
+        state.lastResponseAskedAnother = false;
+        speak(fillTemplate(chooseTemplate('ready'), {}));
+        return;
+      }
+      if (state.lastResponseAskedAnother && isNo(phrase)) {
+        state.lastResponseAskedAnother = false;
+        speak('Okay, I will pause here.');
+        return;
+      }
+
+      if (state.useEsp32 && state.serialWriter) {
+        sendToEsp32(phrase);
+        return;
+      }
+
+      const social = socialResponse(phrase);
+      if (!state.pending && social) {
+        speak(social);
+        return;
+      }
+
+      if (state.pending) {
+        if (isYes(phrase)) {
+          try {
+            const result = execute(state.pending);
+            state.lastResult = result;
+            speak(fillTemplate(chooseTemplate('answer'), { answer: numberWords(result) }));
+          } catch (err) {
+            speak(fillTemplate(chooseTemplate('error'), { message: err.message }));
+          }
+          state.pending = null;
+          return;
+        }
+        if (isNo(phrase)) {
+          state.pending = null;
+          speak(fillTemplate(chooseTemplate('cancelled'), {}));
+          return;
+        }
+        const replacement = parseCommand(phrase);
+        if (replacement.valid && !['HELP','CLEAR','REPEAT','STORE_RESULT','RECALL_RESULT'].includes(replacement.op)) {
+          state.pending = replacement;
+          speak(fillTemplate(chooseTemplate('confirm'), { expr: replacement.expression }));
+          return;
+        }
+        speak(fillTemplate(chooseTemplate('waitConfirm'), {}));
+        return;
+      }
+
+      if (isYes(phrase)) {
+        speak(fillTemplate(chooseTemplate('ready'), {}));
+        return;
+      }
+      if (isNo(phrase)) {
+        speak('Okay. I am ready when you are.');
+        return;
+      }
+
+      const cmd = parseCommand(phrase);
+      if (!cmd.valid) {
+        if (looksLikeMathButIncomplete(phrase)) {
+          speak(fillTemplate(chooseTemplate('incomplete'), {}));
+          return;
+        }
+        const socialAfterMathCheck = socialResponse(phrase);
+        if (socialAfterMathCheck) {
+          speak(socialAfterMathCheck);
+          return;
+        }
+        speak(fillTemplate(chooseTemplate('unknown'), {}));
+        return;
+      }
+      if (cmd.op === 'HELP') {
+        speak('You can ask add, subtract, multiply, divide, power, percent, sine, cosine, tangent, square root, log, reciprocal, or absolute value.');
+        return;
+      }
+      if (cmd.op === 'CLEAR') {
+        state.pending = null;
+        state.browserFallbackPending = false;
+        speak('Cleared. I am ready for a new question.');
+        return;
+      }
+      if (cmd.op === 'REPEAT') {
+        speak(state.lastSpokenText || 'I am ready for your next math question.');
+        return;
+      }
+      if (cmd.op === 'STORE_RESULT') {
+        if (state.lastResult === null) speak('No result is available to store.');
+        else {
+          state.memory = state.lastResult;
+          speak('Result stored.');
+        }
+        return;
+      }
+      if (cmd.op === 'RECALL_RESULT') {
+        speak(state.memory === null ? 'No result is stored.' : `Stored result is ${numberWords(state.memory)}.`);
+        return;
+      }
+      state.pending = cmd;
+      speak(fillTemplate(chooseTemplate('confirm'), { expr: cmd.expression }));
+    }
+
+    function runQuickPhrase(phrase) {
+      statusEl.textContent = `Demo phrase: ${phrase}`;
+      handlePhrase(phrase, true);
+    }
+
+    async function connectSerial() {
+      if (!('serial' in navigator)) {
+        statusEl.innerHTML = '<span class="danger">Web Serial is not supported. Use Chrome or Edge.</span>';
+        return false;
+      }
+
+      try {
+        if (state.serialReader) {
+          try { await state.serialReader.cancel(); } catch (err) {}
+          state.serialReader = null;
+        }
+        if (state.serialWriter) {
+          try { state.serialWriter.releaseLock(); } catch (err) {}
+          state.serialWriter = null;
+        }
+        if (state.serialPort) {
+          try { await state.serialPort.close(); } catch (err) {}
+          state.serialPort = null;
+        }
+
+        state.serialPort = await navigator.serial.requestPort();
+        await state.serialPort.open({ baudRate: 115200 });
+
+        const textEncoder = new TextEncoderStream();
+        textEncoder.readable.pipeTo(state.serialPort.writable);
+        state.serialWriter = textEncoder.writable.getWriter();
+
+        const textDecoder = new TextDecoderStream();
+        state.serialPort.readable.pipeTo(textDecoder.writable);
+        state.serialReader = textDecoder.readable.getReader();
+
+        state.useEsp32 = true;
+        serialBtn.textContent = 'ESP32 Connected';
+        serialBtn.disabled = false;
+        statusEl.innerHTML = '<span class="ok">ESP32 connected. Voice input will be sent to the board.</span>';
+        updateStatusBoard();
+        readSerialLoop();
+        return true;
+      } catch (err) {
+        state.useEsp32 = false;
+        state.serialPort = null;
+        state.serialWriter = null;
+        state.serialReader = null;
+        serialBtn.textContent = 'Reconnect ESP32';
+        updateStatusBoard();
+        statusEl.textContent = `Serial error: ${err.message}`;
+        return false;
+      }
+    }
+
+    async function sendToEsp32(text) {
+      try {
+        state.lastSentPhrase = preparePhraseForEngine(text);
+        await state.serialWriter.write(state.lastSentPhrase + '\n');
+        statusEl.textContent = 'Sent to ESP32';
+      } catch (err) {
+        state.useEsp32 = false;
+        serialBtn.textContent = 'Reconnect ESP32';
+        updateStatusBoard();
+        statusEl.textContent = `ESP32 send failed: ${err.message}`;
+      }
+    }
+
+    async function readSerialLoop() {
+      let buffer = '';
+      while (state.serialReader) {
+        try {
+          const { value, done } = await state.serialReader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            handleSerialLine(line.trim());
+          }
+        } catch (err) {
+          statusEl.textContent = `ESP32 read failed: ${err.message}`;
+          break;
+        }
+      }
+      state.useEsp32 = false;
+      state.serialReader = null;
+      state.serialWriter = null;
+      serialBtn.textContent = 'Reconnect ESP32';
+      updateStatusBoard();
+    }
+
+    function handleSerialLine(line) {
+      if (!line) return;
+      if (isLegacySerialTypingPrompt(line)) {
+        setDebug('Ignored old ESP32 Serial Monitor typing prompt. Use this web page for voice input and output.');
+        return;
+      }
+      if (line.startsWith('NLP intent:')) {
+        setDebug(line);
+        return;
+      }
+      if (line.startsWith('Device:')) {
+        const cleaned = cleanDeviceText(line);
+        if (/command not recognized|instruction not recognized/i.test(cleaned) && state.lastSentPhrase) {
+          const fallback = parseCommand(state.lastSentPhrase);
+          if (fallback.valid && !['HELP','CLEAR','REPEAT','STORE_RESULT','RECALL_RESULT'].includes(fallback.op)) {
+            state.pending = fallback;
+            state.browserFallbackPending = true;
+            speak(fillTemplate(chooseTemplate('confirm'), { expr: fallback.expression }));
+            return;
+          }
+        }
+        speak(humanizeDeviceText(line));
+      } else {
+        log('ESP32', line);
+      }
+    }
+
+    function shouldProcessPhrase(phrase, confidence) {
+      const cleaned = normalize(phrase);
+      const tokens = cleaned.split(' ').filter(Boolean);
+      const now = Date.now();
+
+      if (now < state.ignoreUntil || state.speaking) {
+        statusEl.textContent = 'Ignoring microphone while speaking';
+        return false;
+      }
+
+      if (!cleaned || tokens.length === 0) {
+        statusEl.textContent = 'Ignored silence';
+        return false;
+      }
+
+      if (confidence < 0.55) {
+        statusEl.textContent = `Ignored low-confidence speech (${confidence.toFixed(2)})`;
+        return false;
+      }
+
+      if (tokens.length === 1 && ![
+        'yes', 'yeah', 'yep', 'no', 'nope', 'help', 'clear', 'repeat', 'again',
+        'stop', 'wait', 'pause', 'hello', 'hi', 'thanks'
+      ].includes(tokens[0])) {
+        statusEl.textContent = `Ignored short noise: ${phrase}`;
+        return false;
+      }
+
+      return true;
+    }
+
+    function startRecognition(auto = false) {
+      if (!SpeechRecognition) {
+        statusEl.innerHTML = '<span class="danger">Speech recognition is not supported. Use Chrome or Edge.</span>';
+        return;
+      }
+      if (state.listening || state.recognitionStarting) return;
+      if (!auto) state.manualStop = false;
+      state.voiceSessionActive = true;
+      state.recognitionStarting = true;
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.continuous = true;
+      recognition.onstart = () => {
+        state.recognitionStarting = false;
+        state.listening = true;
+        state.stoppingForSpeech = false;
+        statusEl.innerHTML = '<span class="ok">Listening...</span>';
+        updateStatusBoard();
+      };
+      recognition.onresult = event => {
+        const speechResult = event.results[event.results.length - 1][0];
+        const result = speechResult.transcript;
+        const confidence = typeof speechResult.confidence === 'number' ? speechResult.confidence : 1;
+        if (!shouldProcessPhrase(result, confidence)) return;
+        handlePhrase(result, true);
+      };
+      recognition.onerror = event => {
+        if (state.stoppingForSpeech && event.error === 'aborted') return;
+        statusEl.textContent = `Speech input notice: ${event.error}`;
+        if (['no-speech', 'audio-capture', 'network', 'aborted'].includes(event.error)) {
+          scheduleRecognitionRestart('Listening will restart...');
+        }
+      };
+      recognition.onend = () => {
+        state.recognitionStarting = false;
+        state.listening = false;
+        if (state.stoppingForSpeech) {
+          statusEl.textContent = 'Paused while speaking';
+          state.stoppingForSpeech = false;
+          flushQueuedSpeech();
+        } else {
+          statusEl.textContent = state.manualStop ? 'Stopped' : 'Listening paused';
+          scheduleRecognitionRestart('Listening paused; restarting...');
+        }
+        updateStatusBoard();
+      };
+      state.recognition = recognition;
+      try {
+        recognition.start();
+      } catch (err) {
+        state.recognitionStarting = false;
+        statusEl.textContent = `Could not start listening: ${err.message}`;
+        scheduleRecognitionRestart('Retrying microphone...');
+      }
+    }
+
+    function stopRecognition() {
+      state.manualStop = true;
+      state.voiceSessionActive = false;
+      state.autoRestartListening = false;
+      if (state.recognitionRestartTimer) {
+        clearTimeout(state.recognitionRestartTimer);
+        state.recognitionRestartTimer = null;
+      }
+      state.queuedSpeechText = [];
+      state.speechQueue = [];
+      state.speechActive = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (state.recognition) state.recognition.stop();
+      listenBtn.disabled = false;
+      listenBtn.textContent = state.useEsp32 ? 'Start Voice with ESP32' : 'Connect + Start Voice';
+    }
+
+    async function connectAndStartVoice() {
+      unlockSpeech();
+      state.manualStop = false;
+      state.voiceSessionActive = true;
+      listenBtn.disabled = true;
+      listenBtn.textContent = 'Starting...';
+      if (!state.useEsp32) {
+        await connectSerial();
+      }
+      startRecognition();
+      listenBtn.disabled = false;
+      listenBtn.textContent = state.useEsp32 ? 'Voice Running with ESP32' : 'Voice Running';
+    }
+
+    listenBtn.addEventListener('click', connectAndStartVoice);
+    stopBtn.addEventListener('click', stopRecognition);
+    serialBtn.addEventListener('click', async () => {
+      await connectSerial();
+      state.manualStop = false;
+      state.voiceSessionActive = true;
+      if (!state.listening) startRecognition();
+    });
+    presentationBtn.addEventListener('click', () => {
+      state.presentationMode = !state.presentationMode;
+      document.body.classList.toggle('presentation', state.presentationMode);
+      presentationBtn.textContent = state.presentationMode ? 'Normal Mode' : 'Presentation Mode';
+      statusEl.textContent = state.presentationMode ? 'Presentation mode enabled' : 'Normal mode enabled';
+    });
+    voiceSelect.addEventListener('change', () => {
+      state.selectedVoiceName = voiceSelect.value;
+    });
+    rateInput.addEventListener('input', () => {
+      state.rate = Number(rateInput.value);
+    });
+    pitchInput.addEventListener('input', () => {
+      state.pitch = Number(pitchInput.value);
+    });
+    testVoiceBtn.addEventListener('click', () => {
+      unlockSpeech();
+      speak('Voice output is ready for the ESP32 calculator demonstration.');
+    });
+    document.querySelectorAll('[data-phrase]').forEach(button => {
+      button.addEventListener('click', () => runQuickPhrase(button.dataset.phrase));
+    });
+    clearBtn.addEventListener('click', () => {
+      logEl.innerHTML = '';
+      transcriptEl.textContent = 'Press Start Listening and speak a math question.';
+      responseEl.textContent = 'Offline calculator ready.';
+      setDebug('');
+      setStage('Ready');
+    });
+
+    populateVoices();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+    updateStatusBoard();
+    responseEl.textContent = 'Offline calculator ready.';
+    log('Device', 'Offline calculator ready.');
+  </script>
+</body>
+</html>

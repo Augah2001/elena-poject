@@ -1,0 +1,54 @@
+what is 3 plus 3
+can you please add five and seven for me
+add five to seven
+what is the sum of eight and nine
+put ten and eleven together
+what is the total of twelve and thirteen
+increase twenty by five
+what would be the result if you subtract five from twelve
+subtract five from twelve
+twelve minus five
+what is the difference between twenty and six
+take five away from fourteen
+decrease thirty by ten
+multiply seven by eight
+what is seven times eight
+what is the product of six and nine
+double twenty
+divide ten by two
+what is ten divided by two
+what is twenty over four
+split thirty by five
+find the square root of eighty one
+calculate root of sixty four
+what is sine of thirty degrees
+calculate cosine of sixty
+what is tangent of forty five
+what is log of one hundred
+calculate logarithm of one hundred
+what is two to the power of three
+what is two raised to three
+calculate three squared
+calculate two cubed
+what is twenty percent of fifty
+what is the percentage of twenty and fifty
+what is half of ten
+what is quarter of twenty
+please find the reciprocal of four
+what is the inverse of five
+give me the absolute value of negative five
+what is the modulus of negative nine
+divide five by zero
+find square root of negative four
+log of zero
+reciprocal of zero
+store result
+save result
+recall result
+what is stored in memory
+repeat
+say again
+clear
+reset
+help
+what commands can I say
